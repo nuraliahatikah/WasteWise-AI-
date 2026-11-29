@@ -1,12 +1,19 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
 import { GoogleGenAI } from "@google/genai";
 
 dotenv.config();
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
 const PORT = process.env.PORT || 5000;
+const isProduction = process.env.NODE_ENV === "production";
 
 if (!process.env.GEMINI_API_KEY) {
   console.error("Missing GEMINI_API_KEY in server/.env");
@@ -20,7 +27,7 @@ const ai = new GoogleGenAI({
 // Configure CORS and body parsers with limits suitable for base64 food images (up to 10MB)
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
+    origin: isProduction ? true : ["http://localhost:5173", "http://127.0.0.1:5173"],
   })
 );
 app.use(express.json({ limit: "10mb" }));
@@ -278,6 +285,18 @@ Required JSON Structure:
     });
   }
 });
+
+// Serve frontend static files in production if built
+const clientDistPath = path.resolve(__dirname, "../client/dist");
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath));
+  app.use((req, res, next) => {
+    if (req.method === "GET" && !req.path.startsWith("/api/")) {
+      return res.sendFile(path.join(clientDistPath, "index.html"));
+    }
+    next();
+  });
+}
 
 app.listen(PORT, () => {
   console.log(`WasteWise AI backend running at http://localhost:${PORT}`);

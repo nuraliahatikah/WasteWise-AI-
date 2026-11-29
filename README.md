@@ -146,6 +146,39 @@ cd WasteWise-AI-
 
 ---
 
+## ☁️ Deploy to Google Cloud (Cloud Run)
+
+WasteWise AI is pre-configured with a production multi-stage `Dockerfile` and `cloudbuild.yaml` ready for **Google Cloud Run** (Google Cloud's serverless container platform).
+
+### Option A: 1-Click Continuous Deployment via Cloud Console (Recommended)
+1. Go to the [Google Cloud Console](https://console.cloud.google.com/) and navigate to **Cloud Run**.
+2. Click **Create Service**.
+3. Select **"Continuously deploy from a repository"** and connect your GitHub account.
+4. Select repository: `nuraliahatikah/WasteWise-AI-`, branch `main`, and build type **Dockerfile**.
+5. Under **Authentication**, select **"Allow unauthenticated invocations"** (public web access).
+6. Under **Environment variables**, add:
+   - `GEMINI_API_KEY`: *(Your Google Gemini API Key)*
+   - `NODE_ENV`: `production`
+7. Click **Create**. Google Cloud Build will automatically build the container and provide your live HTTPS URL (e.g., `https://wastewise-ai-xxxx-as.a.run.app`).
+
+### Option B: Deploy via Google Cloud Shell / `gcloud` CLI
+Open [Google Cloud Shell](https://shell.cloud.google.com/) in your browser and run:
+```bash
+# 1. Clone the repository in Cloud Shell
+git clone https://github.com/nuraliahatikah/WasteWise-AI-.git
+cd WasteWise-AI-
+
+# 2. Deploy directly to Cloud Run
+gcloud run deploy wastewise-ai \
+  --source . \
+  --region asia-southeast1 \
+  --platform managed \
+  --allow-unauthenticated \
+  --set-env-vars GEMINI_API_KEY="your_api_key_here",NODE_ENV="production"
+```
+
+---
+
 ## 🔒 Security & Privacy
 - **API Key Protection:** The `GEMINI_API_KEY` is strictly managed on the server side via environment variables and is never exposed to the client or committed to version control (`.gitignore` configured).
 - **Responsible AI Disclaimer:** The AI Food Scanner provides observational analysis based on visual evidence. It does not replace certified laboratory testing or professional food safety guidelines.

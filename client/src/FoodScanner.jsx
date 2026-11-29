@@ -62,8 +62,14 @@ export default function FoodScanner() {
 
       const base64DataUrl = await base64Promise;
 
-      // Post to backend API
-      const response = await fetch("http://localhost:5000/api/analyze-food", {
+      // Post to backend API (supports relative URL in production or configurable API URL)
+      const apiEndpoint =
+        import.meta.env.VITE_API_URL ||
+        (window.location.port === "5173"
+          ? "http://localhost:5000/api/analyze-food"
+          : "/api/analyze-food");
+
+      const response = await fetch(apiEndpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"

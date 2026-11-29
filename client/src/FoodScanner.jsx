@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   HelpCircle
 } from "lucide-react";
+import { mockFoodResults } from "./mockFoodAnalysis";
 
 export default function FoodScanner() {
   const [image, setImage] = useState(null);
@@ -62,10 +63,14 @@ export default function FoodScanner() {
 
       const base64DataUrl = await base64Promise;
 
-      // Post to backend API (supports relative URL in production or configurable API URL)
+      // Post to backend API (supports localhost on any port, relative URL in production, or custom VITE_API_URL)
+      const isLocal =
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1";
+
       const apiEndpoint =
         import.meta.env.VITE_API_URL ||
-        (window.location.port === "5173"
+        (isLocal && window.location.port !== "5000"
           ? "http://localhost:5000/api/analyze-food"
           : "/api/analyze-food");
 
@@ -94,11 +99,22 @@ export default function FoodScanner() {
       console.error("Food analysis failed:", err);
       setErrorMessage(
         err.message ||
-          "Unable to connect to the analysis service. Please ensure the backend is running."
+          "Unable to connect to the backend server. Please make sure the server is running on port 5000."
       );
     } finally {
       setLoading(false);
     }
+  };
+
+  const runDemoFallback = () => {
+    const filename = (file?.name || "").toLowerCase();
+    let demoKey = "tomato";
+    if (filename.includes("banana")) demoKey = "banana";
+    else if (filename.includes("bread")) demoKey = "bread";
+    const demo = mockFoodResults[demoKey] || mockFoodResults.tomato;
+    setAnalysis(demo);
+    setModelUsed("Demo Mode (Offline)");
+    setErrorMessage("");
   };
 
   const resetScanner = () => {
@@ -171,9 +187,19 @@ export default function FoodScanner() {
           {errorMessage && (
             <div className="scanner-error-box">
               <ShieldAlert size={18} />
-              <div>
+              <div style={{ flex: 1 }}>
                 <strong>Analysis Failed:</strong>
                 <p>{errorMessage}</p>
+                <div style={{ marginTop: "10px" }}>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    style={{ fontSize: "13px", padding: "6px 12px" }}
+                    onClick={runDemoFallback}
+                  >
+                    <Sparkles size={14} style={{ marginRight: "4px" }} /> Test with Demo Mode
+                  </button>
+                </div>
               </div>
             </div>
           )}

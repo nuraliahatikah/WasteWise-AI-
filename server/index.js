@@ -41,15 +41,24 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+const GEMINI_CANDIDATE_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.6-flash",
+  "gemini-3.7-flash",
+  "gemini-3.8-flash",
+  "gemini-2.5-flash",
+];
+
 // Gemini Connection Diagnostics Endpoint
 app.get("/api/test-gemini", async (req, res) => {
   try {
-    const candidateModels = ["gemini-2.5-flash", "gemini-3.5-flash", "gemini-3.6-flash"];
     let result = null;
     let usedModel = null;
     let lastError = null;
 
-    for (const model of candidateModels) {
+    for (const model of GEMINI_CANDIDATE_MODELS) {
       try {
         const response = await Promise.race([
           ai.models.generateContent({
@@ -67,6 +76,7 @@ app.get("/api/test-gemini", async (req, res) => {
         }
       } catch (err) {
         lastError = err;
+        console.warn(`Model ${model} diagnostics check failed: ${err.message}. Trying next candidate...`);
       }
     }
 
@@ -93,13 +103,6 @@ app.get("/api/test-gemini", async (req, res) => {
  * Starts with gemini-2.5-flash as specified, then falls back to gemini-3.5-flash / gemini-3.6-flash if unavailable.
  */
 async function generateFoodAnalysisWithGemini({ mimeType, base64Data, userPrompt }) {
-  const candidateModels = [
-    "gemini-2.5-flash",
-    "gemini-3.5-flash",
-    "gemini-3.6-flash",
-    "gemini-3.5-flash-lite",
-  ];
-
   const contents = [
     {
       inlineData: {
@@ -114,7 +117,7 @@ async function generateFoodAnalysisWithGemini({ mimeType, base64Data, userPrompt
 
   let lastError = null;
 
-  for (const model of candidateModels) {
+  for (const model of GEMINI_CANDIDATE_MODELS) {
     try {
       const response = await Promise.race([
         ai.models.generateContent({
@@ -138,12 +141,7 @@ async function generateFoodAnalysisWithGemini({ mimeType, base64Data, userPrompt
       }
     } catch (err) {
       lastError = err;
-      // If 404 (model retired) or 429 (quota for this model), try next supported model
-      const msg = err.message || "";
-      if (msg.includes("404") || msg.includes("NOT_FOUND") || msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
-        continue;
-      }
-      throw err;
+      console.warn(`Model ${model} analysis failed: ${err.message}. Trying next candidate model...`);
     }
   }
 
